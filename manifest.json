@@ -1,0 +1,16 @@
+{
+  "name": "وِرْد — القرآن الكريم",
+  "short_name": "وِرْد",
+  "description": "تطبيقك الشخصي لقراءة القرآن الكريم واستماعه وتدبّره بالرسم العثماني، بتلاوات متنوعة وتفسير ميسّر.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "index.html#/",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071a14",
+  "theme_color": "#0b3d2e",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
