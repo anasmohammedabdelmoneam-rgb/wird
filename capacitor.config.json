@@ -1,0 +1,8 @@
+{
+  "appId": "app.wird.quran",
+  "appName": "وِرْد",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
