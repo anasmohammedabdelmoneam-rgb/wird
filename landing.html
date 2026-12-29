@@ -469,7 +469,7 @@ function renderTas(){
   $("#tasCircle").style.strokeDashoffset=CIRC-(TAS.count/TAS.target)*CIRC;
 }
 $("#tasBtn").addEventListener("click",function(){
-  if(navigator.vibrate)navigator.vibrate(12);
+  try{if(navigator.vibrate)navigator.vibrate(12)}catch(e){}
   TAS.count++;
   if(TAS.count>=TAS.target){TAS.count=0;TAS.cycles++;TAS.di=(TAS.di+1)%TAS.dhikrs.length;$("#tasMsg").textContent="أتممت الدورة 🎉 — انتقلنا إلى الذكر التالي. تقبّل الله منك.";toast("تقبّل الله ذكرك 🤍");setTimeout(function(){$("#tasMsg").textContent=""},4000)}
   renderTas();
