@@ -182,7 +182,7 @@ footer{margin-top:4rem;border-top:1px solid rgba(var(--gold-rgb),.35);padding:2r
     </nav>
     <span style="flex:0 0 .4rem"></span>
     <button class="icon-btn" id="themeBtn" title="الوضع الليلي / النهاري" aria-label="تبديل المظهر"><i class="fa-solid fa-moon"></i></button>
-    <a class="btn btn-primary btn-sm" href="https://anasmohammedabdelmoneam-rgb.github.io/wird/" target="_blank" rel="noopener"><i class="fa-solid fa-rocket"></i> افتح التطبيق</a>
+    <a class="btn btn-primary btn-sm" href="https://anasmohammedabdelmoneam-rgb.github.io/wird/app.html" target="_blank" rel="noopener"><i class="fa-solid fa-rocket"></i> افتح التطبيق</a>
   </div>
 </header>
 
@@ -195,7 +195,7 @@ footer{margin-top:4rem;border-top:1px solid rgba(var(--gold-rgb),.35);padding:2r
       <p class="lead">اقرأ واستمع وتدبّر القرآن الكريم كاملاً بالرسم العثماني في تطبيقٍ هادئٍ صُنع بحبّ: تلاوة آيةً آية بصوت نخبة من القرّاء، وتفسير ميسّر، وبحث فوري — وبلا أي إعلانات، على هاتفك ومتصفحك.</p>
       <div class="cta-row">
         <a class="btn btn-gold" href="https://github.com/anasmohammedabdelmoneam-rgb/wird/releases/download/v1.0.0/Wird-Quran-v1.0.apk"><i class="fa-solid fa-download"></i> حمّل لأندرويد</a>
-        <a class="btn btn-primary" href="https://anasmohammedabdelmoneam-rgb.github.io/wird/" target="_blank" rel="noopener"><i class="fa-solid fa-play"></i> جرّب النسخة الحية</a>
+        <a class="btn btn-primary" href="https://anasmohammedabdelmoneam-rgb.github.io/wird/app.html" target="_blank" rel="noopener"><i class="fa-solid fa-play"></i> جرّب النسخة الحية</a>
         <a class="btn btn-ghost" href="#download"><i class="fa-brands fa-apple"></i> نسخة آيفون</a>
       </div>
       <div class="device-hint" id="deviceHint"></div>
@@ -282,7 +282,7 @@ footer{margin-top:4rem;border-top:1px solid rgba(var(--gold-rgb),.35);padding:2r
         <button class="chip-btn" data-surah="112">الإخلاص</button>
         <span style="flex:1"></span>
         <button class="btn btn-primary btn-sm" id="demoPlay"><i class="fa-solid fa-play"></i> تشغيل التلاوة</button>
-        <a class="btn btn-ghost btn-sm" href="https://anasmohammedabdelmoneam-rgb.github.io/wird/" target="_blank" rel="noopener">افتح في التطبيق كاملاً</a>
+        <a class="btn btn-ghost btn-sm" href="https://anasmohammedabdelmoneam-rgb.github.io/wird/app.html" target="_blank" rel="noopener">افتح في التطبيق كاملاً</a>
       </div>
       <div class="slider-row mb-3"><i class="fa-solid fa-font"></i><span>حجم الخط</span><input type="range" id="demoFont" min="18" max="42" value="27" aria-label="حجم خط المصحف"><span id="demoFontVal">27</span></div>
       <div id="demoBody"><div style="text-align:center;color:var(--muted);padding:2rem"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.6rem"></i> جاري تحميل السورة…</div></div>
@@ -343,7 +343,7 @@ footer{margin-top:4rem;border-top:1px solid rgba(var(--gold-rgb),.35);padding:2r
         <div class="dico" style="color:var(--accent)"><i class="fa-solid fa-globe"></i></div>
         <h3>نسخة الويب — بدون تنزيل</h3>
         <p class="text-muted">التطبيق الكامل في المتصفح، وقابلة للتثبيت كتطبيق من زر المشاركة «إضافة إلى الشاشة الرئيسية».</p>
-        <a class="btn btn-primary" href="https://anasmohammedabdelmoneam-rgb.github.io/wird/" target="_blank" rel="noopener" style="width:100%"><i class="fa-solid fa-rocket"></i> افتح وِرْد الآن</a>
+        <a class="btn btn-primary" href="https://anasmohammedabdelmoneam-rgb.github.io/wird/app.html" target="_blank" rel="noopener" style="width:100%"><i class="fa-solid fa-rocket"></i> افتح وِرْد الآن</a>
         <div class="qr-box" id="qrcode" title="امسح بكاميرا الهاتف لفتح التطبيق"></div>
         <div style="margin-top:.7rem"><button class="btn btn-ghost btn-sm" id="copyLink"><i class="fa-solid fa-link"></i> نسخ رابط التطبيق</button></div>
       </article>
@@ -373,7 +373,7 @@ footer{margin-top:4rem;border-top:1px solid rgba(var(--gold-rgb),.35);padding:2r
 "use strict";
 var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
-var WEB="https://anasmohammedabdelmoneam-rgb.github.io/wird/";
+var WEB="https://anasmohammedabdelmoneam-rgb.github.io/wird/app.html";
 function toast(m){var t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._x);t._x=setTimeout(function(){t.classList.remove("show")},2600)}
 function toAr(n){return String(n).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[+d]})}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}

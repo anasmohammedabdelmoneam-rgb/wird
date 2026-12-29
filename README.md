@@ -14,7 +14,9 @@ python -m http.server 8099
 
 النسخة المنشورة من صفحة الهبوط التفاعلية (نموذج هاتف حي، تجربة قراءة وتلاوة حية، سبحة إلكترونية، وتنزيل ذكي حسب نوع الجهاز):
 
-https://anasmohammedabdelmoneam-rgb.github.io/wird/landing.html
+https://anasmohammedabdelmoneam-rgb.github.io/wird/
+
+ولفتح التطبيق نفسه مباشرة: https://anasmohammedabdelmoneam-rgb.github.io/wird/app.html
 
 ملفها في المستودع: `landing.html` (صفحة مستقلة بذاتها).
 

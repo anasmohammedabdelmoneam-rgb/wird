@@ -4,7 +4,7 @@
   "description": "تطبيقك الشخصي لقراءة القرآن الكريم واستماعه وتدبّره بالرسم العثماني، بتلاوات متنوعة وتفسير ميسّر.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "index.html#/",
+  "start_url": "app.html#/",
   "scope": ".",
   "display": "standalone",
   "orientation": "portrait",

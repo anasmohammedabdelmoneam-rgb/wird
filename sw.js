@@ -1,6 +1,6 @@
 /* Service Worker — شبكة أولاً مع كاش احتياطي لملفات التطبيق */
-var CACHE = "wird-v1";
-var SHELL = ["index.html", "styles.css", "app.js", "data.js", "manifest.json", "assets/icon.svg"];
+var CACHE = "wird-v2";
+var SHELL = ["index.html", "app.html", "landing.html", "styles.css", "app.js", "data.js", "manifest.json", "assets/icon.svg"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
 });
