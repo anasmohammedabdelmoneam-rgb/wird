@@ -344,6 +344,7 @@
       '<div class="ctrl-group"><label class="field-label" for="optSpeed">سرعة التلاوة</label><select class="select" id="optSpeed"><option value="0.75">0.75×</option><option value="1">1× (الافتراضي)</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div>' +
       '<div class="ctrl-group"><label class="field-label" for="optRepeat">تكرار الآية</label><select class="select" id="optRepeat"><option value="1">1 مرة</option><option value="3">3 مرات</option><option value="5">5 مرات</option><option value="7">7 مرات</option><option value="10">10 مرات</option><option value="0">∞ لا نهائي</option></select></div>' +
       '<label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" id="pauseOnOpen"' + (store.get("pauseOnOpen", false) ? " checked" : "") + ' style="accent-color:var(--accent);width:17px;height:17px"> وضع الحفظ: إيقاف التلاوة عند فتح الآية</label>' +
+      '<label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" id="keepAwakeToggle"' + (store.get("keepAwake", true) ? " checked" : "") + ' style="accent-color:var(--accent);width:17px;height:17px"> إبقاء الشاشة مضيئة (منع الإعتام والإغلاق التلقائي)</label>' +
       "</div></div></div>";
   }
   function syncModeSeg() {
@@ -1088,6 +1089,7 @@
       if (f > to) { var tmp = f; f = to; to = tmp; }
       RD.from = f; RD.to = to; applyReading();
     } else if (id === "pauseOnOpen") { store.set("pauseOnOpen", e.target.checked); }
+    else if (id === "keepAwakeToggle") { store.set("keepAwake", e.target.checked); if (e.target.checked) { requestWake(); toast("سيبقى إضاءة الشاشة مضيئة أثناء استخدام التطبيق"); } else releaseWake(); }
     else if (id === "tafsirEdition") loadTafsir(e.target.value);
   });
   document.addEventListener("input", function (e) {
@@ -1171,6 +1173,37 @@
     else viewHome();
   }
 
+  /* ===== إبقاء الشاشة مضيئة (منع الإعتام والإغلاق التلقائي) ===== */
+  var wakeSentinel = null;
+  function wakeEnabled() { return store.get("keepAwake", true); }
+  function nativeKeepAwake(on) {
+    try {
+      var cap = window.Capacitor;
+      if (cap && cap.Plugins && cap.Plugins.KeepAwake) {
+        if (on) cap.Plugins.KeepAwake.keepAwake(); else cap.Plugins.KeepAwake.allowSleep();
+      }
+    } catch (e) {}
+  }
+  function requestWake() {
+    if (!wakeEnabled()) return;
+    nativeKeepAwake(true);
+    if (navigator.wakeLock && !wakeSentinel && document.visibilityState === "visible") {
+      navigator.wakeLock.request("screen").then(function (s) {
+        wakeSentinel = s;
+        s.addEventListener("release", function () { wakeSentinel = null; });
+      }).catch(function () {});
+    }
+  }
+  function releaseWake() {
+    nativeKeepAwake(false);
+    if (wakeSentinel) { try { wakeSentinel.release(); } catch (e) {} wakeSentinel = null; }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") requestWake();
+    else if (wakeSentinel) { try { wakeSentinel.release(); } catch (e) {} wakeSentinel = null; }
+  });
+  window.addEventListener("focus", function () { requestWake(); });
+
   /* ===== التهيئة ===== */
   function fillPlayerReaders() {
     var opts = D.READERS.map(function (r, i) { return '<option value="' + i + '"' + (i === Player.readerIdx ? " selected" : "") + ">" + esc(r.name) + "</option>"; }).join("");
@@ -1202,6 +1235,8 @@
     st.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
     window.addEventListener("hashchange", route);
     route();
+    requestWake();
+    document.addEventListener("pointerdown", function () { requestWake(); });
     loadMeta().then(refreshMetaSpans);
     if (!store.get("welcomeDone", false)) setTimeout(showWelcome, 700);
     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
