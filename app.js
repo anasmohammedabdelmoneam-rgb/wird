@@ -225,12 +225,22 @@
       Player.mode = null; syncPlayerUI(); syncOptPlayBtn();
     } else { Player.mode = null; syncPlayerUI(); }
   });
+  audio.addEventListener("error", function () {
+    if (Player.mode !== "ayah" || !Player.seq.length) return;
+    Player._errSkip = (Player._errSkip || 0) + 1;
+    if (Player._errSkip > 5) { Player._errSkip = 0; return; }
+    if (Player.seqIdx + 1 < Player.seq.length) {
+      Player.seqIdx++; Player.repeatLeft = repeatTotal();
+      setSrcPlay(ayahUrl(D.READERS[Player.readerIdx], Player.seq[Player.seqIdx]));
+      setActiveAyah(Player.seq[Player.seqIdx]);
+    }
+  });
   audio.addEventListener("timeupdate", function () {
     var d = audio.duration || 0, c = audio.currentTime || 0;
     $("#playerCur").textContent = fmtTime(c); $("#playerDur").textContent = Player.mode === "radio" ? "بث مباشر" : fmtTime(d);
     if (d > 0) $("#playerProgress").value = (c / d * 100).toFixed(1);
   });
-  audio.addEventListener("play", function () { syncPlayerUI(); syncOptPlayBtn(); });
+  audio.addEventListener("play", function () { Player._errSkip = 0; syncPlayerUI(); syncOptPlayBtn(); });
   audio.addEventListener("pause", function () { syncPlayerUI(); syncOptPlayBtn(); });
   function togglePlayPause() {
     if (!Player.mode) { var g = (RD && RD.all && RD.all[0]) ? RD.all[0].g : 1; playSurah(Player.readerIdx, RD && RD.surahNum ? RD.surahNum : 1, RD && RD.seq ? { seq: RD.seq } : {}); return; }
@@ -653,10 +663,23 @@
       '<div id="readerSurahs">' + rows + '</div>';
   }
 
-  var FULL_QURAN = null;
+  var FULL_QURAN = null, FULL_INDEX = null;
   function loadFullQuran() {
     if (FULL_QURAN) return Promise.resolve(FULL_QURAN);
     return api("/quran/quran-uthmani").then(function (d) { FULL_QURAN = d.surahs; return FULL_QURAN; });
+  }
+  function loadSearchIndex() {
+    if (FULL_INDEX) return Promise.resolve(FULL_INDEX);
+    return loadFullQuran().then(function (surahs) {
+      FULL_INDEX = [];
+      surahs.forEach(function (s) {
+        s.ayahs.forEach(function (a) {
+          var text = a.text.replace(/^\uFEFF/, "");
+          FULL_INDEX.push({ surahNum: s.number, g: a.number, n: a.numberInSurah, text: text, norm: normalizeWithMap(text).str });
+        });
+      });
+      return FULL_INDEX;
+    });
   }
   function viewSearch(q) {
     document.title = "البحث في القرآن الكريم";
@@ -667,23 +690,21 @@
     if (!q) return;
     var nq = normalize(q);
     if (!nq.trim()) { $("#searchResults").innerHTML = '<div class="empty-box">اكتب كلمة صحيحة للبحث.</div>'; return; }
-    loadFullQuran().then(function (surahs) {
+    loadSearchIndex().then(function (index) {
       if (my !== routeToken) return;
-      var results = [], nameMatches = [];
-      surahs.forEach(function (s) {
-        if (normalize(surahName(s.number)).indexOf(nq) >= 0) nameMatches.push(s.number);
-        s.ayahs.forEach(function (a) {
-          var nm = normalizeWithMap(a.text.replace(/^\uFEFF/, ""));
-          var idx = nm.str.indexOf(nq);
-          if (idx >= 0) results.push({ surahNum: s.number, g: a.number, n: a.numberInSurah, text: a.text.replace(/^\uFEFF/, ""), nm: nm, idx: idx });
-        });
+      var results = [], nameMatches = [], seenSurah = {};
+      index.forEach(function (a) {
+        if (!seenSurah[a.surahNum] && normalize(surahName(a.surahNum)).indexOf(nq) >= 0) { seenSurah[a.surahNum] = 1; nameMatches.push(a.surahNum); }
+        var idx = a.norm.indexOf(nq);
+        if (idx >= 0) results.push({ surahNum: a.surahNum, g: a.g, n: a.n, text: a.text, idx: idx });
       });
       var html = "";
       if (nameMatches.length) html += '<h3 class="section-title" style="font-size:1.1rem"><i class="fa-solid fa-book-quran"></i> سور مطابقة</h3><div class="surah-grid mb-6">' + nameMatches.map(function (n) { return surahCard(n); }).join("") + "</div>";
       html += '<p class="text-muted mb-3">وجدنا <b>' + results.length + "</b> آية تحتوي على «" + esc(q) + "»</p>";
       if (!results.length && !nameMatches.length) html = '<div class="empty-box">لا توجد نتائج مطابقة لبحثك. جرّب كلمة أخرى بدون التشكيل.</div>';
       html += results.slice(0, 100).map(function (r) {
-        var start = r.nm.map[r.idx], end = r.nm.map[r.idx + nq.length - 1] + 1;
+        var nm = normalizeWithMap(r.text);
+        var start = nm.map[r.idx], end = nm.map[r.idx + nq.length - 1] + 1;
         var highlighted = esc(r.text.slice(0, start)) + "<mark>" + esc(r.text.slice(start, end)) + "</mark>" + esc(r.text.slice(end));
         return '<article class="result-card" data-act="search-open" data-g="' + r.g + '" data-s="' + r.surahNum + '"><div class="r-text">' + highlighted + '</div><div class="a-ref mt-2 flex gap-2 items-center flex-wrap"><span class="chip">سورة ' + esc(surahName(r.surahNum)) + " – الآية " + toAr(r.n) + '</span><span class="chip">اضغط لعرض التفسير والتلاوة</span></div></article>';
       }).join("");
@@ -1233,10 +1254,13 @@
   });
   window.addEventListener("focus", function () { requestWake(); });
   setInterval(function () {
-    if (wakeEnabled() && document.visibilityState === "visible" && !wakePlugin()) requestWake();
-    else if (wakeEnabled() && document.visibilityState === "visible") nativeKeepAwake(true);
+    if (!wakeEnabled() || document.visibilityState !== "visible") return;
+    var p = wakePlugin();
+    if (p && p.isKeptAwake) {
+      p.isKeptAwake().then(function (r) { if (!(r && r.isKeptAwake)) nativeKeepAwake(true); }).catch(function () { nativeKeepAwake(true); });
+    } else requestWake();
     updateWakeStatus();
-  }, 5000);
+  }, 15000);
 
   /* ===== التهيئة ===== */
   function fillPlayerReaders() {
