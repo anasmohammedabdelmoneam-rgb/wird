@@ -32,6 +32,25 @@ jobs:
           npx cap add ios
           npx cap sync ios
 
+      - name: Keep screen awake natively at launch (Golden Quran method)
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("ios/App/App/AppDelegate.swift")
+          s = p.read_text()
+          anchor = "// Override point for customization after application launch."
+          line = "UIApplication.shared.isIdleTimerDisabled = true"
+          if line not in s:
+              if anchor in s:
+                  s = s.replace(anchor, anchor + "\n        " + line, 1)
+              elif "return true" in s:
+                  s = s.replace("return true", line + "\n        return true", 1)
+              else:
+                  raise SystemExit("AppDelegate anchor not found")
+              p.write_text(s)
+          print(p.read_text())
+          PY
+
       - name: Set app display name
         run: |
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName وِرْد" ios/App/App/Info.plist || true

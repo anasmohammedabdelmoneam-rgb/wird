@@ -315,6 +315,7 @@
       if (target) { setTimeout(function () { openAyahPopup(target); }, 350); }
     }
     syncOptPlayBtn();
+    updateWakeStatus();
   }
   function optionsHTML() {
     var readerOpts = D.READERS.map(function (r, i) { return '<option value="' + i + '"' + (i === Player.readerIdx ? " selected" : "") + ">" + esc(r.name) + "</option>"; }).join("");
@@ -345,6 +346,8 @@
       '<div class="ctrl-group"><label class="field-label" for="optRepeat">تكرار الآية</label><select class="select" id="optRepeat"><option value="1">1 مرة</option><option value="3">3 مرات</option><option value="5">5 مرات</option><option value="7">7 مرات</option><option value="10">10 مرات</option><option value="0">∞ لا نهائي</option></select></div>' +
       '<label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" id="pauseOnOpen"' + (store.get("pauseOnOpen", false) ? " checked" : "") + ' style="accent-color:var(--accent);width:17px;height:17px"> وضع الحفظ: إيقاف التلاوة عند فتح الآية</label>' +
       '<label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" id="keepAwakeToggle"' + (store.get("keepAwake", true) ? " checked" : "") + ' style="accent-color:var(--accent);width:17px;height:17px"> إبقاء الشاشة مضيئة (منع الإعتام والإغلاق التلقائي)</label>' +
+      '<div class="text-xs text-muted" id="wakeStatus" style="flex-basis:100%"></div>' +
+      '<div id="wakeStatus" class="text-sm text-muted" style="flex-basis:100%">حالة الشاشة: …</div>' +
       "</div></div></div>";
   }
   function syncModeSeg() {
@@ -1173,16 +1176,40 @@
     else viewHome();
   }
 
-  /* ===== إبقاء الشاشة مضيئة (منع الإعتام والإغلاق التلقائي) ===== */
+  /* ===== إبقاء الشاشة مضيئة (منع الإعتام والإغلاق التلقائي) — مراقبة دورية وتشخيص ===== */
   var wakeSentinel = null;
   function wakeEnabled() { return store.get("keepAwake", true); }
-  function nativeKeepAwake(on) {
+  function wakePlugin() {
     try {
       var cap = window.Capacitor;
-      if (cap && cap.Plugins && cap.Plugins.KeepAwake) {
-        if (on) cap.Plugins.KeepAwake.keepAwake(); else cap.Plugins.KeepAwake.allowSleep();
-      }
+      if (cap && cap.Plugins && cap.Plugins.KeepAwake) return cap.Plugins.KeepAwake;
     } catch (e) {}
+    return null;
+  }
+  function nativeKeepAwake(on) {
+    var p = wakePlugin(); if (!p) return;
+    try {
+      var pr = on ? p.keepAwake() : p.allowSleep();
+      if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) {}
+  }
+  function updateWakeStatus() {
+    var el = $("#wakeStatus"); if (!el) return;
+    if (!wakeEnabled()) { el.textContent = "حالة الشاشة: الإبقاء متوقف من الخيار أعلاه"; return; }
+    var p = wakePlugin();
+    if (p && p.isKeptAwake) {
+      p.isKeptAwake().then(function (r) {
+        el.textContent = (r && r.isKeptAwake)
+          ? "حالة الشاشة: مفعّلة أصلياً ✓ — لن تُعتِم الشاشة ولن تُقفل تلقائياً"
+          : "حالة الشاشة: جاري التفعيل…";
+      }).catch(function () {
+        el.textContent = wakeSentinel ? "حالة الشاشة: Wake Lock نشط ✓" : "حالة الشاشة: جاري المحاولة…";
+      });
+      return;
+    }
+    if (wakeSentinel) el.textContent = "حالة الشاشة: Wake Lock نشط ✓ — الشاشة ستبقى مضيئة";
+    else if (navigator.wakeLock) el.textContent = "حالة الشاشة: بانتظار أول لمسة لتفعيل Wake Lock…";
+    else el.textContent = "حالة الشاشة: غير مدعومة في هذا المتصفح ⚠️ — ثبّت تطبيق الهاتف (IPA/APK) لتعطيل قفل الشاشة نهائياً";
   }
   function requestWake() {
     if (!wakeEnabled()) return;
@@ -1190,19 +1217,26 @@
     if (navigator.wakeLock && !wakeSentinel && document.visibilityState === "visible") {
       navigator.wakeLock.request("screen").then(function (s) {
         wakeSentinel = s;
-        s.addEventListener("release", function () { wakeSentinel = null; });
+        s.addEventListener("release", function () { wakeSentinel = null; updateWakeStatus(); });
       }).catch(function () {});
     }
+    updateWakeStatus();
   }
   function releaseWake() {
     nativeKeepAwake(false);
     if (wakeSentinel) { try { wakeSentinel.release(); } catch (e) {} wakeSentinel = null; }
+    updateWakeStatus();
   }
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") requestWake();
-    else if (wakeSentinel) { try { wakeSentinel.release(); } catch (e) {} wakeSentinel = null; }
+    else if (wakeSentinel) { try { wakeSentinel.release(); } catch (e) {} wakeSentinel = null; updateWakeStatus(); }
   });
   window.addEventListener("focus", function () { requestWake(); });
+  setInterval(function () {
+    if (wakeEnabled() && document.visibilityState === "visible" && !wakePlugin()) requestWake();
+    else if (wakeEnabled() && document.visibilityState === "visible") nativeKeepAwake(true);
+    updateWakeStatus();
+  }, 5000);
 
   /* ===== التهيئة ===== */
   function fillPlayerReaders() {
